@@ -1,5 +1,6 @@
 
 import { View, Text, StyleSheet } from "react-native";
+import { registerUser, loginUser, logoutUser } from "@/service/auth.service";
 
 export default function LoginScreen() {
   return (

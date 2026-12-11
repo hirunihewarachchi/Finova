@@ -1,0 +1,1 @@
+import { registerUser } from "@/service/auth.service";
