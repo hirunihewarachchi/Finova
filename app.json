@@ -1,23 +1,32 @@
-
 {
   "expo": {
-    "name": "Finova-Final_project",
-    "slug": "Finova-Final_project",
+    "name": "FINOVA",
+    "slug": "finova-personal-finance",
     "scheme": "finova",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.finova.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "FINOVA uses the camera to scan receipt QR codes and photograph paper receipts.",
+        "NSPhotoLibraryUsageDescription": "FINOVA accesses your photo library to attach receipt images to transactions."
+      }
     },
     "android": {
+      "package": "com.finova.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0F2942",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -25,7 +34,22 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow FINOVA to access your camera to scan receipt QR codes."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow FINOVA to access your photos to select receipt images.",
+          "cameraPermission": "Allow FINOVA to take receipt photographs."
+        }
+      ],
+      "expo-notifications",
+      "expo-sharing"
     ]
   }
 }

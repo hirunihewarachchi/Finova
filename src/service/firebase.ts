@@ -1,17 +1,14 @@
-
 import { getApp, getApps, initializeApp } from "firebase/app";
 
-// @ts-ignore - Firebase React Native export is missing from some TypeScript declarations
-import {
-  getAuth,
-  initializeAuth,
-  getReactNativePersistence,
-  type Auth,
-} from "firebase/auth";
+import * as firebaseAuth from "firebase/auth";
+import { getAuth, initializeAuth, type Auth } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
+import { getStorage, type FirebaseStorage } from "firebase/storage";
+import { getFunctions, type Functions } from "firebase/functions";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// Firebase configuration
+// Firebase configuration (public client config only; never put Gemini or admin secrets here)
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -21,19 +18,26 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-// Initialize Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firebase Authentication
 let auth: Auth;
 
 try {
+  const getReactNativePersistence = (
+    firebaseAuth as unknown as {
+      getReactNativePersistence: (storage: typeof AsyncStorage) => firebaseAuth.Persistence;
+    }
+  ).getReactNativePersistence;
+
   auth = initializeAuth(app, {
     persistence: getReactNativePersistence(AsyncStorage),
   });
 } catch {
-  // Use existing authentication instance if already initialized
   auth = getAuth(app);
 }
 
-export { app, auth };
+const db: Firestore = getFirestore(app);
+const storage: FirebaseStorage = getStorage(app);
+const functions: Functions = getFunctions(app);
+
+export { app, auth, db, storage, functions };

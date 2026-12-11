@@ -1,148 +1,336 @@
-
+import { useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
-  Pressable,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
+  View,
 } from "react-native";
-import { useState } from "react";
 import { useRouter } from "expo-router";
+import { Eye, EyeOff, Lock, Mail, User as UserIcon } from "lucide-react-native";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
+import {
+  evaluatePasswordStrength,
+  getFriendlyFirebaseError,
+} from "@/utils/format";
 
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
+  const { theme } = useTheme();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const strength = evaluatePasswordStrength(password);
 
   const handleRegister = async () => {
-    if (!name.trim() || !email.trim() || !password) {
-      Alert.alert("Missing Details", "Please fill in all fields.");
+    setErrorMsg(null);
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+
+    if (!cleanName || !cleanEmail || !password || !confirmPassword) {
+      setErrorMsg("Please fill in all required fields.");
+      return;
+    }
+
+    if (cleanName.length < 2) {
+      setErrorMsg("Please enter your full name.");
+      return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) {
+      setErrorMsg("Please enter a valid email address.");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert("Invalid Password", "Password must have at least 6 characters.");
+      setErrorMsg("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMsg("Passwords do not match.");
       return;
     }
 
     try {
       setLoading(true);
-
-      await register(name, email, password);
-
-      Alert.alert("Success", "Your account has been created!", [
+      await register(cleanName, cleanEmail, password);
+      Alert.alert("Welcome to FINOVA", "Your account has been created!", [
         {
-          text: "Continue",
+          text: "Go to Dashboard",
           onPress: () => router.replace("/(dashboard)/home"),
         },
       ]);
-    } catch (error: any) {
-      Alert.alert("Registration Failed", error.message);
+    } catch (error) {
+      const friendly = getFriendlyFirebaseError(error);
+      setErrorMsg(friendly);
+      Alert.alert("Registration Failed", friendly);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.logo}>FINOVA</Text>
-      <Text style={styles.subtitle}>Create your account</Text>
-
-      <TextInput
-        style={styles.input}
-        placeholder="Full Name"
-        value={name}
-        onChangeText={setName}
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Email Address"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-
-      <Pressable
-        style={styles.button}
-        onPress={handleRegister}
-        disabled={loading}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: theme.background }}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
       >
-        {loading ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text style={styles.buttonText}>Create Account</Text>
-        )}
-      </Pressable>
+        <View style={styles.header}>
+          <Text style={[styles.logo, { color: theme.primary }]}>FINOVA</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Create your secure personal finance account
+          </Text>
+        </View>
 
-      <Pressable onPress={() => router.replace("/(auth)/login")}>
-        <Text style={styles.loginText}>
-          Already have an account? Login
-        </Text>
-      </Pressable>
-    </View>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          {errorMsg ? (
+            <View
+              style={[styles.errorBox, { backgroundColor: theme.expenseBg }]}
+            >
+              <Text style={[styles.errorText, { color: theme.expense }]}>
+                {errorMsg}
+              </Text>
+            </View>
+          ) : null}
+
+          <View
+            style={[
+              styles.inputWrapper,
+              { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
+            ]}
+          >
+            <UserIcon size={18} color={theme.textMuted} />
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="Full Name"
+              placeholderTextColor={theme.textMuted}
+              value={name}
+              onChangeText={setName}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.inputWrapper,
+              { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
+            ]}
+          >
+            <Mail size={18} color={theme.textMuted} />
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="Email Address"
+              placeholderTextColor={theme.textMuted}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+            />
+          </View>
+
+          <View
+            style={[
+              styles.inputWrapper,
+              { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
+            ]}
+          >
+            <Lock size={18} color={theme.textMuted} />
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="Password"
+              placeholderTextColor={theme.textMuted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+            />
+            <Pressable
+              onPress={() => setShowPassword((prev) => !prev)}
+              hitSlop={8}
+            >
+              {showPassword ? (
+                <EyeOff size={18} color={theme.textMuted} />
+              ) : (
+                <Eye size={18} color={theme.textMuted} />
+              )}
+            </Pressable>
+          </View>
+
+          {password.length > 0 ? (
+            <View style={styles.strengthBox}>
+              <View style={styles.strengthBars}>
+                {[1, 2, 3, 4].map((step) => (
+                  <View
+                    key={step}
+                    style={[
+                      styles.strengthBar,
+                      {
+                        backgroundColor:
+                          strength.score >= step ? strength.color : theme.border,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+              <Text style={[styles.strengthText, { color: strength.color }]}>
+                Strength: {strength.label}
+              </Text>
+            </View>
+          ) : null}
+
+          <View
+            style={[
+              styles.inputWrapper,
+              { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
+            ]}
+          >
+            <Lock size={18} color={theme.textMuted} />
+            <TextInput
+              style={[styles.input, { color: theme.text }]}
+              placeholder="Confirm Password"
+              placeholderTextColor={theme.textMuted}
+              value={confirmPassword}
+              onChangeText={setConfirmPassword}
+              secureTextEntry={!showPassword}
+            />
+          </View>
+
+          <Pressable
+            style={[
+              styles.button,
+              { backgroundColor: theme.primary, opacity: loading ? 0.7 : 1 },
+            ]}
+            onPress={handleRegister}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Create Account</Text>
+            )}
+          </Pressable>
+        </View>
+
+        <Pressable
+          onPress={() => router.replace("/(auth)/login")}
+          style={styles.loginLink}
+        >
+          <Text style={[styles.loginText, { color: theme.textSecondary }]}>
+            Already have an account?{" "}
+            <Text style={{ color: theme.secondary, fontWeight: "700" }}>
+              Sign In
+            </Text>
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
-    padding: 25,
-    backgroundColor: "#F5F5F5",
+    padding: 24,
+  },
+  header: {
+    alignItems: "center",
+    marginBottom: 24,
   },
   logo: {
-    fontSize: 36,
-    fontWeight: "bold",
-    color: "#171717",
-    textAlign: "center",
+    fontSize: 32,
+    fontWeight: "800",
+    letterSpacing: 2,
   },
   subtitle: {
-    fontSize: 16,
-    color: "#666",
+    fontSize: 13,
+    marginTop: 4,
     textAlign: "center",
-    marginBottom: 35,
-    marginTop: 8,
+  },
+  card: {
+    borderRadius: 20,
+    padding: 22,
+    borderWidth: 1,
+  },
+  errorBox: {
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 14,
+  },
+  errorText: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    height: 52,
+    marginBottom: 14,
+    gap: 10,
   },
   input: {
-    backgroundColor: "#FFFFFF",
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: "#E5E5E5",
+    flex: 1,
+    fontSize: 15,
+  },
+  strengthBox: {
+    marginBottom: 14,
+    marginTop: -4,
+  },
+  strengthBars: {
+    flexDirection: "row",
+    gap: 6,
+    marginBottom: 4,
+  },
+  strengthBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+  },
+  strengthText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   button: {
-    backgroundColor: "#171717",
-    padding: 17,
-    borderRadius: 10,
+    height: 52,
+    borderRadius: 12,
+    justifyContent: "center",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 6,
   },
   buttonText: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "bold",
+    fontWeight: "700",
+  },
+  loginLink: {
+    marginTop: 24,
+    alignItems: "center",
   },
   loginText: {
-    textAlign: "center",
-    marginTop: 25,
-    color: "#D71920",
+    fontSize: 14,
   },
 });

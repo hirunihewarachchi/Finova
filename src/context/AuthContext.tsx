@@ -1,84 +1,102 @@
-
 import {
   createContext,
+  useCallback,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
-
-import {
-  onAuthStateChanged,
-  type User,
-} from "firebase/auth";
-
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/service/firebase";
-
 import {
   registerUser,
   loginUser,
   logoutUser,
   resetPassword,
+  getUserProfile,
 } from "@/service/auth.service";
+import type { UserProfile } from "@/types/finance";
 
-// Define the authentication context type
 interface AuthContextType {
   user: User | null;
+  userProfile: UserProfile | null;
   loading: boolean;
   register: (name: string, email: string, password: string) => Promise<User>;
   login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
-// Create authentication context
 export const AuthContext = createContext<AuthContextType | undefined>(
   undefined
 );
 
-// Authentication provider
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Listen for authentication changes
+  const loadProfile = useCallback(async (uid: string) => {
+    try {
+      const profile = await getUserProfile(uid);
+      setUserProfile(profile);
+    } catch {
+      setUserProfile(null);
+    }
+  }, []);
+
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      if (currentUser) {
+        await loadProfile(currentUser.uid);
+      } else {
+        setUserProfile(null);
+      }
       setLoading(false);
     });
 
     return unsubscribe;
-  }, []);
+  }, [loadProfile]);
 
-  // Register
-  const register = (name: string, email: string, password: string) => {
-    return registerUser(name, email, password);
+  const register = async (name: string, email: string, password: string) => {
+    const newUser = await registerUser(name, email, password);
+    await loadProfile(newUser.uid);
+    return newUser;
   };
 
-  // Login
-  const login = (email: string, password: string) => {
-    return loginUser(email, password);
+  const login = async (email: string, password: string) => {
+    const loggedInUser = await loginUser(email, password);
+    await loadProfile(loggedInUser.uid);
+    return loggedInUser;
   };
 
-  // Logout
-  const logout = () => {
-    return logoutUser();
+  const logout = async () => {
+    await logoutUser();
+    setUserProfile(null);
   };
 
-  // Forgot password
   const forgotPassword = (email: string) => {
     return resetPassword(email);
   };
+
+  const refreshProfile = useCallback(async () => {
+    if (auth.currentUser) {
+      await loadProfile(auth.currentUser.uid);
+    }
+  }, [loadProfile]);
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        userProfile,
         loading,
         register,
         login,
         logout,
         forgotPassword,
+        refreshProfile,
       }}
     >
       {children}
