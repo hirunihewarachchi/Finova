@@ -127,6 +127,9 @@ The application is designed with Sri Lankan users in mind and uses LKR (Sri Lank
 
 This project was developed as a Higher Diploma in Software Engineering final project to demonstrate mobile application development, cloud database integration, backend development, and Artificial Intelligence integration.
 
+## APK Link
+https://expo.dev/accounts/hirunihewarachchi/projects/finova-personal-finance/builds/c2a3c0cb-991c-48e7-b017-96f1a3fc8e92
+
 ## Author
 
 **Hiruni Nimasha Hewaarachchi**
